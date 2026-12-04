@@ -20,6 +20,6 @@ ECommerce-API-Data-Testing/
 │   ├── ECommerce_API.postman_collection.json   # Postman Collection kèm Assertions & Variable Chaining
 │   └── Env.postman_environment.json            # Biến môi trường (base_url, auth_token, product_id, order_id)
 └── database/
-    ├── schema_sample.sql                       # Cấu trúc bảng dữ liệu mẫu (products, orders, order_items, inventory)
+    ├── schema_sample.sql                       # Cấu trúc bảng dữ liệu mẫu (Customers, Categories, Products, Orders, OrderItems, InventoryLogs)
     ├── seed-data.sql  
     └── Database_Validation_Queries.sql         # Bộ truy vấn SQL kiểm thử dữ liệu & tính toàn vẹn kho
