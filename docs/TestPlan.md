@@ -6,7 +6,7 @@
 | **File Path** | `docs/TestPlan.md` |
 | **Phiên bản** | v1.0 |
 | **Trạng thái** | Ready for Execution |
-| **Tác giả** | Trần Thị Mỹ Hạnh (QA / Data & API Tester) |
+| **Tác giả** | Trần Thị Mỹ Hạnh (Tester) |
 
 ---
 
