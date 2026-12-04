@@ -52,8 +52,8 @@ Hệ thống E-commerce cung cấp các dịch vụ RESTful API xử lý các ng
 | Hạng mục | Công cụ / Công nghệ |
 | :--- | :--- |
 | **API Client & Automation** | Postman v10+, Newman (CLI Runner) |
-| **Database Engine** | SQL Server / PostgreSQL / MySQL |
-| **Database GUI Client** | SSMS / DBeaver |
+| **Database Engine** | SQL Server
+| **Database GUI Client** | SSMS |
 | **Test Documentation** | Markdown (`.md`), Excel (`.xlsx`) |
 | **Version Control & Portfolio** | Git, GitHub Public Repository |
 
