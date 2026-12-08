@@ -1,106 +1,107 @@
-# 🧪 TEST CASES: E-COMMERCE PRODUCT, ORDER & INVENTORY API
+# Test Cases - Order & Inventory API
 
-| Thông tin tài liệu | Chi tiết |
-| :--- | :--- |
-| **Dự án** | E-commerce Order & Inventory API System |
-| **File Path** | `docs/TestCases.md` |
-| **Tổng số Test Cases** | 64 (20 Product + 22 Order + 22 Inventory & DB) |
-| **Nhóm kiểm thử** | Functional, Boundary, Negative, Security |
+Bộ **77 test case** cho Order & Inventory API (Product 26, Order 29, Inventory 10, Security 12). Bản chi tiết có thêm Priority, Preconditions và câu SQL đối chiếu DB nằm trong [`Test-Cases.xlsx`](Test-Cases.xlsx).
 
----
+## Quy ước
 
-## Quy ước chung
-* **Type:**
-  * `Functional`: Kiểm thử luồng nghiệp vụ đúng đặc tả.
-  * `Boundary`: Kiểm thử giá trị biên (BVA), giới hạn số lượng/phân trang/đồng thời.
-  * `Negative`: Kiểm thử dữ liệu sai, thiếu trường, sai trạng thái, dữ liệu không tồn tại.
-  * `Security`: Kiểm thử xác thực/phân quyền (`401`/`403`), IDOR/BOLA, SQLi, XSS, giả mạo dữ liệu/trạng thái.
-* **Dữ liệu mẫu chuẩn:**
-  * Token hợp lệ: `Bearer <valid_jwt_token>` (có quyền `user` hoặc `admin`).
-  * Sản phẩm: `P001` (giá `100.00`, kho `50`, active), `P002` (giá `250.00`, kho `10`, active), `P_OUT` (kho `0`, active), `P_INACTIVE` (ngừng kinh doanh).
-  * Khách hàng: `CUST_01` (active), `CUST_02` (active), `CUST_LOCKED` (bị khóa).
+- **Môi trường:** chạy `npm run reset-db` trước mỗi nhóm test để dữ liệu về đúng seed (12 sản phẩm, 5 khách, đơn #1 `CONFIRMED`, #2 `CANCELLED`, #3 `PENDING`). Các case ghi "Seed mới" đều cần bước này.
+- **Tài khoản** (mật khẩu `Test@12345`): `admin@shop.test` (Admin), `customer1@shop.test` (Customer 1), `customer2@shop.test` (Customer 2). Lấy token bằng `POST /api/auth/login`.
+- **Status:** ⚪ To do, ✅ Pass, ❌ Fail, ⛔ Blocked.
+- Các case có nhiều kết quả hợp lệ theo spec đã được chốt một lựa chọn cụ thể ở cột Expected Result.
 
----
-
-## 1. API SẢN PHẨM — `/api/v1/products` (20 Test Cases)
+## 1. Product (26 case)
 
 | TC ID | Endpoint | Type | Test Scenario | Input / Request | Expected Result | Actual Result | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **TC_PROD_01** | `GET /products` | Functional | Lấy danh sách sản phẩm thành công | Auth header hợp lệ, `GET /api/v1/products` | `200 OK`, trả về danh sách sản phẩm và thông tin phân trang. | *Chưa chạy* | ⚪ To do |
-| **TC_PROD_02** | `GET /products` | Functional | Lọc sản phẩm theo danh mục hợp lệ | `GET /api/v1/products?category=electronics` | `200 OK`, chỉ trả về sản phẩm thuộc danh mục `electronics`. | *Chưa chạy* | ⚪ To do |
-| **TC_PROD_03** | `GET /products` | Functional | Tìm kiếm sản phẩm theo từ khóa tên | `GET /api/v1/products?search=iPhone` | `200 OK`, trả về các sản phẩm khớp từ khóa `iPhone`. | *Chưa chạy* | ⚪ To do |
-| **TC_PROD_04** | `GET /products/{id}` | Functional | Xem chi tiết sản phẩm theo ID hợp lệ | `GET /api/v1/products/P001` | `200 OK`, trả về `id`, `name`, `price`, `stock_quantity`. | *Chưa chạy* | ⚪ To do |
-| **TC_PROD_05** | `POST /products` | Functional | Tạo mới sản phẩm hợp lệ (Admin) | Admin token + `{ "sku": "P100", "name": "Mouse", "price": 25.0, "stock_quantity": 30 }` | `201 Created`, trả về sản phẩm mới và lưu đúng vào DB. | *Chưa chạy* | ⚪ To do |
-| **TC_PROD_06** | `PUT /products/{id}` | Functional | Cập nhật thông tin sản phẩm thành công | Admin token + `PUT /api/v1/products/P001` với `{ "price": 120.0 }` | `200 OK`, giá sản phẩm cập nhật thành `120.0`. | *Chưa chạy* | ⚪ To do |
-| **TC_PROD_07** | `DELETE /products/{id}` | Functional | Xóa sản phẩm không phát sinh đơn hàng | Admin token + `DELETE /api/v1/products/P_TEMP` | `200 OK` hoặc `204 No Content`, sản phẩm không còn khả dụng. | *Chưa chạy* | ⚪ To do |
-| **TC_PROD_08** | `GET /products` | Boundary | Phân trang với `page=1, limit=1` (biên dưới) | `GET /api/v1/products?page=1&limit=1` | `200 OK`, trả về đúng 1 bản ghi. | *Chưa chạy* | ⚪ To do |
-| **TC_PROD_09** | `GET /products` | Boundary | Phân trang với `limit` tối đa (`100`) | `GET /api/v1/products?page=1&limit=100` | `200 OK`, trả về tối đa 100 bản ghi. | *Chưa chạy* | ⚪ To do |
-| **TC_PROD_10** | `POST /products` | Boundary | Tạo sản phẩm với `price = 0.01` | `{ "sku": "P101", "name": "Sticker", "price": 0.01, "stock_quantity": 10 }` | `201 Created`, lưu chính xác giá trị `0.01`. | *Chưa chạy* | ⚪ To do |
-| **TC_PROD_11** | `POST /products` | Boundary | Tạo sản phẩm với `stock_quantity = 0` | `{ "sku": "P102", "name": "Preorder", "price": 50.0, "stock_quantity": 0 }` | `201 Created`, tồn kho bằng `0`. | *Chưa chạy* | ⚪ To do |
-| **TC_PROD_12** | `GET /products/{id}` | Negative | Xem chi tiết sản phẩm với ID không tồn tại | `GET /api/v1/products/P999999` | `404 Not Found`, thông báo lỗi rõ ràng. | *Chưa chạy* | ⚪ To do |
-| **TC_PROD_13** | `POST /products` | Negative | Tạo sản phẩm trùng `sku` đã tồn tại | `{ "sku": "P001", "name": "Duplicate", "price": 10.0, "stock_quantity": 5 }` | `409 Conflict` hoặc `400 Bad Request`, báo trùng SKU. | *Chưa chạy* | ⚪ To do |
-| **TC_PROD_14** | `POST /products` | Negative | Tạo sản phẩm với `price` âm hoặc bằng `0` | `{ "sku": "P103", "name": "InvalidPrice", "price": -10, "stock_quantity": 5 }` | `400 Bad Request` hoặc `422 Unprocessable Entity`. | *Chưa chạy* | ⚪ To do |
-| **TC_PROD_15** | `POST /products` | Negative | Truyền sai kiểu dữ liệu (`stock_quantity` là chuỗi) | `{ "sku": "P104", "name": "Item", "price": 20, "stock_quantity": "ten" }` | `400 Bad Request` hoặc `422 Unprocessable Entity`. | *Chưa chạy* | ⚪ To do |
-| **TC_PROD_16** | `POST /products` | Negative | Thiếu trường bắt buộc (`name` hoặc `price`) | `{ "sku": "P105", "stock_quantity": 10 }` | `400 Bad Request` hoặc `422 Unprocessable Entity`. | *Chưa chạy* | ⚪ To do |
-| **TC_PROD_17** | `POST /products` | Security | User thường gọi API tạo sản phẩm | User token + `POST /api/v1/products` | `403 Forbidden`, từ chối truy cập. | *Chưa chạy* | ⚪ To do |
-| **TC_PROD_18** | `DELETE /products/{id}` | Security | Xóa sản phẩm khi thiếu Token | Không có Header `Authorization` + `DELETE /api/v1/products/P001` | `401 Unauthorized`. | *Chưa chạy* | ⚪ To do |
-| **TC_PROD_19** | `GET /products` | Security | Thử SQL Injection qua tham số `search` | `GET /api/v1/products?search=' OR 1=1 --` | Không rò rỉ dữ liệu bất thường hoặc lỗi DB; xử lý an toàn. | *Chưa chạy* | ⚪ To do |
-| **TC_PROD_20** | `POST /products` | Security | Thử XSS payload trong trường `name` | `{ "sku": "P106", "name": "<script>alert(1)</script>", "price": 15, "stock_quantity": 5 }` | Không thực thi script; dữ liệu được xử lý an toàn. | *Chưa chạy* | ⚪ To do |
+| **TC_PRD_01** | `POST /api/products` | Functional | Tạo sản phẩm hợp lệ | Token Admin; `{ "sku": "NEW-001", "name": "Áo thun mới", "price": 150000, "stock": 100, "categoryId": 1 }` | `201 Created`, body có `productId`; `name`/`price`/`stock` khớp request; `isActive = true`. | *Chưa chạy* | ⚪ To do |
+| **TC_PRD_02** | `POST /api/products` | Negative | Thiếu trường bắt buộc `name` | Token Admin; `{ "sku": "NEW-002", "price": 150000, "stock": 10 }` | `400 Bad Request`, thông báo lỗi nêu rõ trường `name`. | *Chưa chạy* | ⚪ To do |
+| **TC_PRD_03** | `POST /api/products` | Boundary | `price` âm | Token Admin; `{ "sku": "NEW-003", "name": "SP test", "price": -1, "stock": 10 }` | `400 Bad Request`, thông báo `price` phải > 0. | *Chưa chạy* | ⚪ To do |
+| **TC_PRD_04** | `POST /api/products` | Boundary | `price` = 0 (biên dưới không hợp lệ) | Token Admin; `{ "sku": "NEW-004", "name": "SP test", "price": 0, "stock": 10 }` | `400 Bad Request`, thông báo `price` phải > 0. | *Chưa chạy* | ⚪ To do |
+| **TC_PRD_05** | `POST /api/products` | Boundary | `stock` âm | Token Admin; `{ "sku": "NEW-005", "name": "SP test", "price": 1000, "stock": -5 }` | `400 Bad Request`, thông báo `stock` phải >= 0. | *Chưa chạy* | ⚪ To do |
+| **TC_PRD_06** | `POST /api/products` | Boundary | `name` dài 201 ký tự (vượt giới hạn 200) | Token Admin; `name` = chuỗi 201 ký tự "A", `sku` = "NEW-006", `price` = 1000, `stock` = 1 | `400 Bad Request`, không phát sinh lỗi 500, không cắt chuỗi âm thầm. | *Chưa chạy* | ⚪ To do |
+| **TC_PRD_07** | `POST /api/products` | Negative | `price` sai kiểu dữ liệu | Token Admin; `{ "sku": "NEW-007", "name": "SP test", "price": "abc", "stock": 10 }` | `400 Bad Request`, thông báo sai kiểu dữ liệu. | *Chưa chạy* | ⚪ To do |
+| **TC_PRD_08** | `POST /api/products` | Functional | Tên có tiếng Việt có dấu và ký tự đặc biệt | Token Admin; `{ "sku": "NEW-008", "name": "Áo dài lụa – Đặc biệt \"Hà Nội\" <b>&</b>", "price": 2500000, "stock": 15 }` | `201 Created`, `name` trả về đúng nguyên văn, không lỗi encoding. | *Chưa chạy* | ⚪ To do |
+| **TC_PRD_09** | `GET /api/products/{id}` | Functional | Lấy chi tiết sản phẩm tồn tại | `GET /api/products/1` | `200 OK`, trả về dữ liệu đầy đủ, khớp DB. | *Chưa chạy* | ⚪ To do |
+| **TC_PRD_10** | `GET /api/products/{id}` | Negative | Lấy chi tiết sản phẩm không tồn tại | `GET /api/products/99999` | `404 Not Found`, body lỗi chuẩn, không lộ stack trace. | *Chưa chạy* | ⚪ To do |
+| **TC_PRD_11** | `PUT /api/products/{id}` | Functional | Cập nhật giá hợp lệ | Token Admin; `PUT /api/products/1` với `{ "price": 200000 }` | `200 OK`, `price` = 200000, các trường khác giữ nguyên. | *Chưa chạy* | ⚪ To do |
+| **TC_PRD_12** | `PUT /api/products/{id}` | Negative | Cập nhật sản phẩm không tồn tại | Token Admin; `PUT /api/products/99999` với `{ "price": 200000 }` | `404 Not Found`. | *Chưa chạy* | ⚪ To do |
+| **TC_PRD_13** | `DELETE /api/products/{id}` | Functional | Xóa sản phẩm đã có trong đơn hàng | Token Admin; `DELETE /api/products/1` (sản phẩm 1 nằm trong đơn #1) | `409 Conflict`, sản phẩm không bị xóa, không lỗi 500. | *Chưa chạy* | ⚪ To do |
+| **TC_PRD_14** | `GET /api/products` | Functional | Phân trang danh sách | `GET /api/products?page=2&pageSize=5` (seed có 12 sản phẩm) | `200 OK`, đúng 5 bản ghi (ID 6 đến 10) theo đúng thứ tự, `totalCount` = 12. | *Chưa chạy* | ⚪ To do |
+| **TC_PRD_15** | `POST /api/products` | Security | Gọi API không có token | Không có header `Authorization`; `{ "sku": "NEW-015", "name": "SP test", "price": 1000, "stock": 1 }` | `401 Unauthorized`. | *Chưa chạy* | ⚪ To do |
+| **TC_PRD_16** | `POST /api/products` | Boundary | `name` đúng 200 ký tự (biên trên hợp lệ) | Token Admin; `name` = chuỗi 200 ký tự "A", `sku` = "NEW-016", `price` = 1000, `stock` = 1 | `201 Created`. | *Chưa chạy* | ⚪ To do |
+| **TC_PRD_17** | `POST /api/products` | Boundary | `price` nhỏ nhất hợp lệ 0.01 | Token Admin; `{ "sku": "NEW-017", "name": "SP test", "price": 0.01, "stock": 1 }` | `201 Created`. | *Chưa chạy* | ⚪ To do |
+| **TC_PRD_18** | `POST /api/products` | Boundary | `stock` = 0 (biên dưới hợp lệ) | Token Admin; `{ "sku": "NEW-018", "name": "SP test", "price": 1000, "stock": 0 }` | `201 Created`. | *Chưa chạy* | ⚪ To do |
+| **TC_PRD_19** | `POST /api/products` | Negative | SKU trùng với sản phẩm đã có | Token Admin; `{ "sku": "TEE-001", "name": "SP trùng SKU", "price": 1000, "stock": 1 }` | `409 Conflict`, thông báo SKU đã tồn tại, không lộ lỗi SQL. | *Chưa chạy* | ⚪ To do |
+| **TC_PRD_20** | `POST /api/products` | Boundary | `price` có 3 chữ số thập phân | Token Admin; `{ "sku": "NEW-020", "name": "SP test", "price": 100.999, "stock": 1 }` | `400 Bad Request`, thông báo `price` tối đa 2 chữ số thập phân, không lỗi 500. | *Chưa chạy* | ⚪ To do |
+| **TC_PRD_21** | `POST /api/products` | Negative | `categoryId` không tồn tại | Token Admin; `{ "sku": "NEW-021", "name": "SP test", "price": 1000, "stock": 1, "categoryId": 999 }` | `400 Bad Request`, lỗi khóa ngoại được xử lý, không lỗi 500. | *Chưa chạy* | ⚪ To do |
+| **TC_PRD_22** | `POST /api/products` | Negative | Body JSON sai định dạng | Token Admin; `{ "sku": "NEW-022", "name": "SP test"` (thiếu dấu ngoặc đóng) | `400 Bad Request`, không lộ stack trace. | *Chưa chạy* | ⚪ To do |
+| **TC_PRD_23** | `GET /api/products` | Functional | Lọc danh sách theo `categoryId` | `GET /api/products?categoryId=4` | `200 OK`, chỉ trả sản phẩm thuộc category 4 (5 sản phẩm, ID 8 đến 12). | *Chưa chạy* | ⚪ To do |
+| **TC_PRD_24** | `DELETE /api/products/{id}` | Functional | Xóa sản phẩm chưa có đơn hàng | Token Admin; `DELETE /api/products/{id}` của sản phẩm vừa tạo ở TC_PRD_01 (chưa có đơn) | `204 No Content`, `GET` lại sản phẩm đó trả `404 Not Found`. | *Chưa chạy* | ⚪ To do |
+| **TC_PRD_25** | `PUT /api/products/{id}` | Negative | Cập nhật `stock` âm | Token Admin; `PUT /api/products/1` với `{ "stock": -10 }` | `400 Bad Request`, `stock` của sản phẩm 1 không đổi. | *Chưa chạy* | ⚪ To do |
+| **TC_PRD_26** | `GET /api/products` | Negative | Tham số phân trang không hợp lệ | `GET /api/products?page=-1&pageSize=0` | `400 Bad Request`, không lỗi 500. | *Chưa chạy* | ⚪ To do |
 
----
-
-## 2. API ĐƠN HÀNG — `/api/v1/orders` (22 Test Cases)
+## 2. Order (29 case)
 
 | TC ID | Endpoint | Type | Test Scenario | Input / Request | Expected Result | Actual Result | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **TC_ORD_01** | `POST /orders` | Functional | Tạo đơn hàng 1 sản phẩm thành công | `{ "customer_id": "CUST_01", "items": [{"product_id": "P001", "quantity": 2}] }` | `201 Created`, trả về `order_id`, tổng tiền `200.00`. | *Chưa chạy* | ⚪ To do |
-| **TC_ORD_02** | `POST /orders` | Functional | Tạo đơn hàng nhiều sản phẩm trong 1 đơn | `{ "customer_id": "CUST_01", "items": [{"product_id": "P001", "quantity": 1}, {"product_id": "P002", "quantity": 2}] }` | `201 Created`, lưu đủ 2 dòng item, tổng tiền `600.00`. | *Chưa chạy* | ⚪ To do |
-| **TC_ORD_03** | `GET /orders/{id}` | Functional | Xem chi tiết đơn hàng theo ID hợp lệ | `GET /api/v1/orders/{order_id}` (chủ đơn/Admin) | `200 OK`, trả về chi tiết đơn hàng và items. | *Chưa chạy* | ⚪ To do |
-| **TC_ORD_04** | `GET /orders` | Functional | Lấy danh sách đơn hàng của khách hàng | `GET /api/v1/orders?customer_id=CUST_01` | `200 OK`, trả về các đơn hàng thuộc `CUST_01`. | *Chưa chạy* | ⚪ To do |
-| **TC_ORD_05** | `PATCH /orders/{id}/cancel` | Functional | Hủy đơn hàng khi đang ở trạng thái `PENDING` | `PATCH /api/v1/orders/{order_id}/cancel` | `200 OK`, trạng thái chuyển sang `CANCELLED`. | *Chưa chạy* | ⚪ To do |
-| **TC_ORD_06** | `POST /orders` | Boundary | Đặt hàng với `quantity = 1` (biên dưới hợp lệ) | `{ "customer_id": "CUST_01", "items": [{"product_id": "P001", "quantity": 1}] }` | `201 Created`, đặt hàng thành công. | *Chưa chạy* | ⚪ To do |
-| **TC_ORD_07** | `POST /orders` | Boundary | Đặt hàng với `quantity = 0` (dưới biên) | `{ "customer_id": "CUST_01", "items": [{"product_id": "P001", "quantity": 0}] }` | `400 Bad Request` hoặc `422 Unprocessable Entity`. | *Chưa chạy* | ⚪ To do |
-| **TC_ORD_08** | `POST /orders` | Boundary | Đặt hàng với `quantity = -1` (số âm) | `{ "customer_id": "CUST_01", "items": [{"product_id": "P001", "quantity": -1}] }` | `400 Bad Request` hoặc `422 Unprocessable Entity`. | *Chưa chạy* | ⚪ To do |
-| **TC_ORD_09** | `POST /orders` | Boundary | Đặt hàng với `quantity` bằng đúng tồn kho (`10`) | `{ "customer_id": "CUST_01", "items": [{"product_id": "P002", "quantity": 10}] }` | `201 Created`, đặt thành công toàn bộ kho. | *Chưa chạy* | ⚪ To do |
-| **TC_ORD_10** | `POST /orders` | Boundary | Đặt hàng với `quantity` vượt tồn kho 1 đơn vị (`11` khi kho `10`) | `{ "customer_id": "CUST_01", "items": [{"product_id": "P002", "quantity": 11}] }` | `400 Bad Request`, thông báo không đủ tồn kho. | *Chưa chạy* | ⚪ To do |
-| **TC_ORD_11** | `POST /orders` | Boundary | Đặt hàng với số lượng thập phân (`quantity: 1.5`) | `{ "customer_id": "CUST_01", "items": [{"product_id": "P001", "quantity": 1.5}] }` | `400 Bad Request` hoặc `422 Unprocessable Entity`. | *Chưa chạy* | ⚪ To do |
-| **TC_ORD_12** | `POST /orders` | Negative | Đặt hàng với danh sách `items` rỗng `[]` | `{ "customer_id": "CUST_01", "items": [] }` | `400 Bad Request` hoặc `422 Unprocessable Entity`. | *Chưa chạy* | ⚪ To do |
-| **TC_ORD_13** | `POST /orders` | Negative | Đặt hàng với `product_id` không tồn tại | `{ "customer_id": "CUST_01", "items": [{"product_id": "NO_SUCH_ID", "quantity": 1}] }` | `404 Not Found` hoặc `400 Bad Request`. | *Chưa chạy* | ⚪ To do |
-| **TC_ORD_14** | `POST /orders` | Negative | Đặt hàng với sản phẩm ngừng kinh doanh (`P_INACTIVE`) | `{ "customer_id": "CUST_01", "items": [{"product_id": "P_INACTIVE", "quantity": 1}] }` | `400 Bad Request`, báo sản phẩm không khả dụng. | *Chưa chạy* | ⚪ To do |
-| **TC_ORD_15** | `POST /orders` | Negative | Đặt hàng với `customer_id` không tồn tại | `{ "customer_id": "CUST_9999", "items": [{"product_id": "P001", "quantity": 1}] }` | `404 Not Found` hoặc `400 Bad Request`. | *Chưa chạy* | ⚪ To do |
-| **TC_ORD_16** | `POST /orders` | Negative | Gửi JSON sai cú pháp | Body raw lỗi cú pháp `{ "customer_id": "CUST_01", ` | `400 Bad Request`. | *Chưa chạy* | ⚪ To do |
-| **TC_ORD_17** | `PATCH /orders/{id}/cancel` | Negative | Hủy đơn hàng đã `COMPLETED` hoặc `CANCELLED` | `PATCH /api/v1/orders/{closed_order_id}/cancel` | `400 Bad Request` hoặc `409 Conflict`. | *Chưa chạy* | ⚪ To do |
-| **TC_ORD_18** | `POST /orders` | Security | Tạo đơn hàng khi thiếu Token | Không có Header `Authorization` | `401 Unauthorized`. | *Chưa chạy* | ⚪ To do |
-| **TC_ORD_19** | `POST /orders` | Security | Tạo đơn hàng với Token hết hạn / sai chữ ký | Header `Authorization: Bearer <invalid_or_expired_token>` | `401 Unauthorized`. | *Chưa chạy* | ⚪ To do |
-| **TC_ORD_20** | `GET /orders/{id}` | Security | Kiểm tra BOLA/IDOR: User A xem đơn của User B | Token `CUST_01` + `GET /api/v1/orders/{order_of_CUST_02}` | `403 Forbidden` hoặc `404 Not Found`. | *Chưa chạy* | ⚪ To do |
-| **TC_ORD_21** | `POST /orders` | Security | Client gửi kèm giá/tổng tiền giả mạo (`total_amount: 0.01`) | `{ "customer_id": "CUST_01", "items": [{"product_id": "P001", "quantity": 2}], "total_amount": 0.01 }` | Hệ thống tính giá theo DB (`200.00`) hoặc từ chối. | *Chưa chạy* | ⚪ To do |
-| **TC_ORD_22** | `POST /orders` | Security | Đặt hàng bằng tài khoản bị khóa (`CUST_LOCKED`) | Token/ID của `CUST_LOCKED` + `POST /api/v1/orders` | `403 Forbidden` hoặc `400 Bad Request`. | *Chưa chạy* | ⚪ To do |
+| **TC_ORD_01** | `POST /api/orders` | Functional | Tạo đơn 1 sản phẩm, đủ tồn kho | Token Customer 1; `{ "customerId": 1, "items": [{ "productId": 6, "quantity": 3 }] }` | `201 Created`, có `orderId`, `status` = `PENDING`, `totalAmount` = `2670000`. DB: tồn kho SP6 = 57, có 1 dòng log `-3` (`ORDER_CREATED`). | *Chưa chạy* | ⚪ To do |
+| **TC_ORD_02** | `POST /api/orders` | Functional | Tạo đơn nhiều sản phẩm | Token Customer 1; `{ "customerId": 1, "items": [{ "productId": 6, "quantity": 2 }, { "productId": 7, "quantity": 5 }] }` | `201 Created`, `totalAmount` = `4380000`. DB: 2 dòng OrderItems, tồn kho SP6 = 58 và SP7 = 75, 2 dòng log (`-2`, `-5`). | *Chưa chạy* | ⚪ To do |
+| **TC_ORD_03** | `POST /api/orders` | Boundary | Đặt đúng bằng số lượng tồn kho | Token Customer 1; `{ "customerId": 1, "items": [{ "productId": 8, "quantity": 5 }] }` (SP8 tồn 5) | `201 Created`. DB: tồn kho SP8 = 0, log `-5` với `StockAfter` = 0. | *Chưa chạy* | ⚪ To do |
+| **TC_ORD_04** | `POST /api/orders` | Boundary | Đặt vượt tồn kho 1 đơn vị | Token Customer 1; `{ "customerId": 1, "items": [{ "productId": 8, "quantity": 6 }] }` (SP8 tồn 5) | `409 Conflict`, thông báo không đủ hàng. DB: tồn kho SP8 vẫn = 5, không có đơn và log mới. | *Chưa chạy* | ⚪ To do |
+| **TC_ORD_05** | `POST /api/orders` | Boundary | `quantity` = 0 | Token Customer 1; `{ "customerId": 1, "items": [{ "productId": 6, "quantity": 0 }] }` | `400 Bad Request`, DB không thay đổi. | *Chưa chạy* | ⚪ To do |
+| **TC_ORD_06** | `POST /api/orders` | Boundary | `quantity` âm | Token Customer 1; `{ "customerId": 1, "items": [{ "productId": 6, "quantity": -2 }] }` | `400 Bad Request`, tồn kho SP6 không bị tăng, không có đơn mới. | *Chưa chạy* | ⚪ To do |
+| **TC_ORD_07** | `POST /api/orders` | Negative | Sản phẩm không tồn tại | Token Customer 1; `{ "customerId": 1, "items": [{ "productId": 99999, "quantity": 1 }] }` | `404 Not Found`, không có đơn mới. | *Chưa chạy* | ⚪ To do |
+| **TC_ORD_08** | `POST /api/orders` | Negative | Sản phẩm đã ngừng bán (`isActive = false`) | Token Customer 1; `{ "customerId": 1, "items": [{ "productId": 11, "quantity": 1 }] }` | `400 Bad Request`, thông báo sản phẩm ngừng bán. DB: không tạo đơn, tồn kho SP11 vẫn = 10. | *Chưa chạy* | ⚪ To do |
+| **TC_ORD_09** | `POST /api/orders` | Negative | Giỏ hàng rỗng | Token Customer 1; `{ "customerId": 1, "items": [] }` | `400 Bad Request`, không tạo đơn. | *Chưa chạy* | ⚪ To do |
+| **TC_ORD_10** | `POST /api/orders` | Functional | Cùng sản phẩm xuất hiện 2 dòng | Token Customer 1; `{ "customerId": 1, "items": [{ "productId": 6, "quantity": 2 }, { "productId": 6, "quantity": 3 }] }` | `201 Created`, hai dòng được gộp thành `quantity` = 5. DB: 1 dòng OrderItems (Qty = 5), tồn kho SP6 = 55, 1 dòng log `-5`. | *Chưa chạy* | ⚪ To do |
+| **TC_ORD_11** | `POST /api/orders` | Negative | Rollback khi 1 trong 2 sản phẩm thiếu hàng | Token Customer 1; `{ "customerId": 1, "items": [{ "productId": 6, "quantity": 1 }, { "productId": 8, "quantity": 6 }] }` (SP6 tồn 60, SP8 tồn 5) | `409 Conflict`, toàn bộ đơn thất bại. DB: tồn kho SP6 vẫn = 60 (không bị trừ), không có Orders, OrderItems hay InventoryLogs mới. | *Chưa chạy* | ⚪ To do |
+| **TC_ORD_12** | `POST /api/orders` | Functional | Đặt hàng đồng thời (race condition) khi chỉ còn 1 sản phẩm | Gửi 2 request cùng lúc (JMeter hoặc 2 luồng), mỗi request: `{ "customerId": 1, "items": [{ "productId": 9, "quantity": 1 }] }` (SP9 tồn 1) | Đúng 1 request trả `201 Created`, 1 request trả `409 Conflict`. DB: tồn kho SP9 = 0 (không âm), đúng 1 đơn mới, đúng 1 dòng log `-1`. | *Chưa chạy* | ⚪ To do |
+| **TC_ORD_13** | `POST /api/orders` | Functional | Gửi trùng cùng một request (idempotency) | Token Customer 1; gửi 2 lần với cùng header `Idempotency-Key`; `{ "customerId": 1, "items": [{ "productId": 6, "quantity": 1 }] }` | Lần 1 `201 Created`, lần 2 `200 OK` trả lại đúng đơn của lần 1 (header `Idempotent-Replay: true`). DB: chỉ 1 đơn mới, tồn kho chỉ bị trừ 1 lần. | *Chưa chạy* | ⚪ To do |
+| **TC_ORD_14** | `POST /api/orders`, `PUT /api/products/{id}`, `GET /api/orders/{id}` | Functional | Đơn cũ giữ giá tại thời điểm đặt | 1) Token Customer 1: `POST /api/orders` SP6 x1. 2) Token Admin: `PUT /api/products/6` với `{ "price": 1000000 }`. 3) `GET /api/orders/{id}` | `unitPrice` và `totalAmount` của đơn cũ vẫn là `890000`. | *Chưa chạy* | ⚪ To do |
+| **TC_ORD_15** | `POST /api/orders` | Boundary | `quantity` rất lớn (2147483647) | Token Customer 1; `{ "customerId": 1, "items": [{ "productId": 6, "quantity": 2147483647 }] }` | `409 Conflict`, không lỗi 500 hay overflow. DB: tồn kho không đổi, không có đơn mới. | *Chưa chạy* | ⚪ To do |
+| **TC_ORD_16** | `PUT /api/orders/{id}/cancel` | Functional | Hủy đơn `PENDING` và hoàn kho | Token Customer 1; `PUT /api/orders/3/cancel` (đơn #3 `PENDING`, SP4 x3, tồn SP4 = 37) | `200 OK`, `status` = `CANCELLED`. DB: có `CancelledAt`, tồn kho SP4 từ 37 lên 40, log `+3` (`ORDER_CANCELLED`). | *Chưa chạy* | ⚪ To do |
+| **TC_ORD_17** | `PUT /api/orders/{id}/cancel` | Negative | Hủy đơn đã bị hủy | Token Customer 1; `PUT /api/orders/2/cancel` (đơn #2 đã `CANCELLED`) | `409 Conflict`. DB: tồn kho SP2 không đổi (không hoàn kho lần 2), không có log mới. | *Chưa chạy* | ⚪ To do |
+| **TC_ORD_18** | `GET /api/orders/{id}` | Security | Xem đơn hàng của khách khác | Token Customer 2; `GET /api/orders/1` (đơn #1 thuộc khách 1) | `403 Forbidden`, không trả dữ liệu đơn. | *Chưa chạy* | ⚪ To do |
+| **TC_ORD_19** | `POST /api/orders` | Boundary | Tổng tiền với giá có số thập phân | Token Customer 1; `{ "customerId": 1, "items": [{ "productId": 5, "quantity": 3 }] }` (SP5 giá 99999.99) | `201 Created`, `totalAmount` = `299999.97`, không sai số làm tròn. | *Chưa chạy* | ⚪ To do |
+| **TC_ORD_20** | `POST /api/orders` | Negative | `customerId` không tồn tại | Token hợp lệ; `{ "customerId": 99999, "items": [{ "productId": 6, "quantity": 1 }] }` | `404 Not Found`. DB: không tạo đơn, tồn kho không đổi. | *Chưa chạy* | ⚪ To do |
+| **TC_ORD_21** | `POST /api/orders` | Negative | Khách hàng đã bị khóa | Token hợp lệ; `{ "customerId": 5, "items": [{ "productId": 6, "quantity": 1 }] }` (khách 5 bị khóa) | `403 Forbidden`. DB: không tạo đơn, tồn kho không đổi. | *Chưa chạy* | ⚪ To do |
+| **TC_ORD_22** | `POST /api/orders` | Negative | `quantity` sai kiểu (số thập phân và chuỗi) | Token Customer 1; lần 1 `"quantity": 1.5`, lần 2 `"quantity": "abc"`, các trường khác như TC_ORD_01 | `400 Bad Request` cho cả hai lần, DB không thay đổi. | *Chưa chạy* | ⚪ To do |
+| **TC_ORD_23** | `POST /api/orders` | Negative | Item thiếu `productId` | Token Customer 1; `{ "customerId": 1, "items": [{ "quantity": 1 }] }` | `400 Bad Request`, thông báo thiếu `productId`, không tạo đơn. | *Chưa chạy* | ⚪ To do |
+| **TC_ORD_24** | `GET /api/orders/{id}` | Functional | Xem chi tiết đơn hàng | Token Customer 1; `GET /api/orders/1` | `200 OK`, `status` = `CONFIRMED`, `totalAmount` = `1500000`, `items` gồm SP1 x2 và SP3 x1. | *Chưa chạy* | ⚪ To do |
+| **TC_ORD_25** | `GET /api/orders/{id}` | Negative | Xem đơn hàng không tồn tại | Token Customer 1; `GET /api/orders/99999` | `404 Not Found`. | *Chưa chạy* | ⚪ To do |
+| **TC_ORD_26** | `POST /api/orders` | Functional | Toàn vẹn tổng tiền đơn hàng | Token Customer 1; tạo một đơn bất kỳ rồi chạy query đối soát | `201 Created`, `createdAt` trong khoảng ±1 phút so với thời điểm gọi. DB: query `TotalAmount <> SUM(LineTotal)` trả về 0 dòng. | *Chưa chạy* | ⚪ To do |
+| **TC_ORD_27** | `PUT /api/orders/{id}/cancel` | Functional | Hủy đơn `CONFIRMED` có nhiều sản phẩm | Token Customer 1; `PUT /api/orders/1/cancel` (đơn #1: SP1 x2, SP3 x1; tồn SP1 = 98, SP3 = 29) | `200 OK`, `status` = `CANCELLED`. DB: tồn kho SP1 từ 98 lên 100, SP3 từ 29 lên 30, có 2 dòng log dương. | *Chưa chạy* | ⚪ To do |
+| **TC_ORD_28** | `PUT /api/orders/{id}/cancel` | Negative | Hủy đơn không tồn tại | Token hợp lệ; `PUT /api/orders/99999/cancel` | `404 Not Found`, DB không thay đổi. | *Chưa chạy* | ⚪ To do |
+| **TC_ORD_29** | `POST /api/orders`, `PUT /api/orders/{id}/cancel` | Functional | Đặt lại sau khi hủy đơn (hoàn kho đúng) | Token Customer 1: 1) đặt SP8 x5; 2) hủy đơn đó; 3) đặt lại SP8 x5 (SP8 tồn 5). Body: `{ "customerId": 1, "items": [{ "productId": 8, "quantity": 5 }] }` | Cả 3 bước thành công (`201`, `200`, `201`). DB: tồn kho SP8 đi từ 5, 0, 5 rồi 0; có 3 dòng log tương ứng. | *Chưa chạy* | ⚪ To do |
 
----
+## 3. Inventory (10 case)
 
-## 3. API & LOGIC TRỪ TỒN KHO — `/api/v1/inventory` & DB (22 Test Cases)
-
-| TC ID | Endpoint / Layer | Type | Test Scenario | Input / Request | Expected Result | Actual Result | Status |
+| TC ID | Endpoint | Type | Test Scenario | Input / Request | Expected Result | Actual Result | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **TC_INV_01** | `Order -> Inventory` | Functional | Trừ tồn kho đúng số lượng khi đặt hàng thành công | Kho `P001=50` $\rightarrow$ đặt `quantity=3` | `201 Created`, tồn kho `P001` giảm còn `47`. | *Chưa chạy* | ⚪ To do |
-| **TC_INV_02** | `Order -> Inventory` | Functional | Trừ tồn kho nhiều sản phẩm trong 1 đơn | Kho `P001=50, P002=10` $\rightarrow$ đặt `P001: 2, P002: 4` | `201 Created`, tồn kho cập nhật thành `P001=48, P002=6`. | *Chưa chạy* | ⚪ To do |
-| **TC_INV_03** | `Cancel -> Inventory` | Functional | Hoàn lại tồn kho khi hủy đơn `PENDING` | Kho `P001` còn `47` sau đặt đơn $\rightarrow$ hủy đơn | `200 OK`, tồn kho `P001` tăng lại thành `50`. | *Chưa chạy* | ⚪ To do |
-| **TC_INV_04** | `GET /inventory/{id}` | Functional | Truy vấn tồn kho hiện tại của sản phẩm | `GET /api/v1/inventory/P001` | `200 OK`, trả về tồn kho khớp với DB. | *Chưa chạy* | ⚪ To do |
-| **TC_INV_05** | `POST /inventory/adjust` | Functional | Điều chỉnh nhập/xuất kho hợp lệ (Admin) | Admin token + `{ "product_id": "P001", "delta": 20, "reason": "Restock" }` | `200 OK`, tồn kho tăng thêm `20` và ghi log. | *Chưa chạy* | ⚪ To do |
-| **TC_INV_06** | `Order -> Inventory` | Boundary | Đặt hết sạch tồn kho (`quantity == stock`) | Kho `P002=10` $\rightarrow$ đặt `quantity=10` | `201 Created`, tồn kho `P002` về `0`. | *Chưa chạy* | ⚪ To do |
-| **TC_INV_07** | `Order -> Inventory` | Boundary | Đặt hàng khi sản phẩm hết kho (`stock = 0`) | Sản phẩm `P_OUT` (`stock=0`) $\rightarrow$ đặt `quantity=1` | `400 Bad Request`, tồn kho giữ nguyên `0`. | *Chưa chạy* | ⚪ To do |
-| **TC_INV_08** | `Order -> Inventory` | Boundary | Đơn nhiều item có 1 item vượt kho $\rightarrow$ rollback toàn bộ | Kho `P001=50, P002=10` $\rightarrow$ đặt `P001: 2, P002: 99` | `400 Bad Request`, `P001` vẫn là `50` (không trừ lẻ). | *Chưa chạy* | ⚪ To do |
-| **TC_INV_09** | `POST /inventory/adjust` | Boundary | Giảm kho vượt quá số lượng tồn kho hiện tại | Kho `P002=10` $\rightarrow$ `delta = -15` | `400 Bad Request` hoặc `422`, không để kho âm. | *Chưa chạy* | ⚪ To do |
-| **TC_INV_10** | `Order Concurrency` | Boundary | 2 request đặt sát nhau khi chỉ còn `1` trong kho | Kho `P001=1`, gửi đồng thời 2 request `quantity=1` | Chỉ 1 request thành công (`201`), kho cuối cùng = `0` (không âm kho). | *Chưa chạy* | ⚪ To do |
-| **TC_INV_11** | `Order -> Inventory` | Negative | Tạo đơn lỗi (`400`/`404`) nhưng không trừ kho | Gửi request đặt hàng thiếu thông tin hoặc sai `customer_id` | Status lỗi `400`/`404`, số lượng tồn kho không đổi. | *Chưa chạy* | ⚪ To do |
-| **TC_INV_12** | `GET /inventory/{id}` | Negative | Truy vấn tồn kho với `product_id` không tồn tại | `GET /api/v1/inventory/INVALID_ID` | `404 Not Found`. | *Chưa chạy* | ⚪ To do |
-| **TC_INV_13** | `POST /inventory/adjust` | Negative | Điều chỉnh kho với `delta` sai kiểu dữ liệu | `{ "product_id": "P001", "delta": "invalid" }` | `400 Bad Request` hoặc `422 Unprocessable Entity`. | *Chưa chạy* | ⚪ To do |
-| **TC_INV_14** | `DB Integrity` | Negative | Kiểm tra không có `order_items` trỏ tới `product_id` không tồn tại | Chạy SQL đối soát `order_items` vs `products` | Trả về `0` bản ghi vi phạm. | *Chưa chạy* | ⚪ To do |
-| **TC_INV_15** | `DB Integrity` | Negative | Kiểm tra không có `stock_quantity < 0` trong bảng tồn kho | Chạy SQL `SELECT * FROM inventory WHERE stock_quantity < 0` | Trả về `0` bản ghi. | *Chưa chạy* | ⚪ To do |
-| **TC_INV_16** | `Cancel -> Inventory` | Negative | Hủy cùng 1 đơn hàng 2 lần liên tiếp | Gọi `PATCH /orders/{id}/cancel` 2 lần | Lần 2 trả về `400`/`409`, không cộng kho 2 lần. | *Chưa chạy* | ⚪ To do |
-| **TC_INV_17** | `POST /inventory/adjust` | Security | User thường gọi API điều chỉnh tồn kho | User token + `POST /api/v1/inventory/adjust` | `403 Forbidden`. | *Chưa chạy* | ⚪ To do |
-| **TC_INV_18** | `GET /inventory/{id}` | Security | Truy vấn tồn kho khi thiếu Token | Không có Header `Authorization` + `GET /api/v1/inventory/P001` | `401 Unauthorized`. | *Chưa chạy* | ⚪ To do |
-| **TC_INV_19** | `POST /inventory/adjust` | Security | Điều chỉnh kho với số nguyên quá lớn (overflow) | `{ "product_id": "P001", "delta": 999999999999999999 }` | `400 Bad Request` hoặc `422`, không lỗi số học/crash. | *Chưa chạy* | ⚪ To do |
-| **TC_INV_20** | `Order -> Inventory` | Security | Thử Mass Assignment qua `stock_quantity` trong `POST /orders` | `{ "customer_id": "CUST_01", "items": [{"product_id": "P001", "quantity": 1}], "stock_quantity": 9999 }` | Không làm thay đổi tùy ý tồn kho trong DB. | *Chưa chạy* | ⚪ To do |
-| **TC_INV_21** | `DB / API Audit` | Security | Kiểm tra log biến động tồn kho hợp lệ và không lộ secret | Sau khi tạo đơn / điều chỉnh kho, kiểm tra bảng log & response | Có bản ghi log hợp lệ, không lộ thông tin nhạy cảm. | *Chưa chạy* | ⚪ To do |
-| **TC_INV_22** | `Error Response` | Security | Lỗi validation/server không rò rỉ stack trace hoặc schema DB | Gửi payload gây lỗi validation/DB | Chỉ trả về thông báo lỗi chuẩn, không lộ stack trace/tên bảng/cột. | *Chưa chạy* | ⚪ To do |
+| **TC_INV_01** | `POST /api/orders` | Functional | Ghi log tồn kho khi tạo đơn | Token Customer 1; tạo đơn SP6 x3 (như TC_ORD_01) rồi truy vấn `InventoryLogs` | `201 Created`. DB: log có `ChangeQty` = -3, `StockAfter` = tồn kho hiện tại của SP6, đúng `OrderId`, `Reason` = `ORDER_CREATED`. | *Chưa chạy* | ⚪ To do |
+| **TC_INV_02** | `PUT /api/orders/{id}/cancel` | Functional | Ghi log tồn kho khi hủy đơn | Token Customer 1; tạo đơn SP6 x3 rồi `PUT /api/orders/{id}/cancel` | `201` rồi `200`. DB: có thêm log `ChangeQty` = +3, `Reason` = `ORDER_CANCELLED`, `StockAfter` = tồn kho sau khi hoàn. | *Chưa chạy* | ⚪ To do |
+| **TC_INV_03** | `POST /api/orders`, `PUT /api/orders/{id}/cancel` | Functional | Đối soát tồn kho sau chuỗi thao tác | Token Customer 1; tạo 3 đơn khác nhau, hủy 1 đơn, rồi chạy query đối soát | Các request thành công. DB: `SELECT * FROM vw_StockReconciliation WHERE Diff <> 0` trả về 0 dòng. | *Chưa chạy* | ⚪ To do |
+| **TC_INV_04** | `POST /api/orders` | Negative | Tải đồng thời: 10 request tranh 5 sản phẩm | Gửi 10 request cùng lúc, mỗi request `{ "customerId": 1, "items": [{ "productId": 8, "quantity": 1 }] }` (SP8 tồn 5) | Đúng 5 request `201 Created`, 5 request `409 Conflict`. DB: tồn kho SP8 = 0, có 5 đơn mới, không có sản phẩm nào `Stock < 0`. | *Chưa chạy* | ⚪ To do |
+| **TC_INV_05** | `POST /api/orders` | Negative | Đặt sản phẩm đã hết hàng | Token Customer 1; `{ "customerId": 1, "items": [{ "productId": 10, "quantity": 1 }] }` (SP10 tồn 0) | `409 Conflict`, thông báo không đủ hàng. DB: không tạo đơn, tồn kho SP10 vẫn = 0. | *Chưa chạy* | ⚪ To do |
+| **TC_INV_06** | `POST /api/orders` | Boundary | Chuỗi đặt hàng chạm biên tồn kho | Token Customer 1; 3 request lần lượt đặt SP8 x4, SP8 x1, SP8 x1 (SP8 tồn 5) | Kết quả lần lượt `201`, `201`, `409`. DB: tồn kho SP8 đi từ 5, 1, 0 rồi giữ 0 (không âm). | *Chưa chạy* | ⚪ To do |
+| **TC_INV_07** | `GET /api/products/{id}` | Functional | API trả tồn kho đồng bộ với DB sau khi đặt | Token Customer 1; đặt SP6 x3 rồi `GET /api/products/6` | `200 OK`, `stock` = 57, không bị cache dữ liệu cũ, khớp với DB. | *Chưa chạy* | ⚪ To do |
+| **TC_INV_08** | `PUT /api/orders/{id}/cancel` | Negative | Hủy cùng một đơn đồng thời (2 request) | Gửi 2 request cùng lúc `PUT /api/orders/3/cancel` (đơn #3 `PENDING`) | 1 request `200 OK`, 1 request `409 Conflict`. DB: SP4 chỉ được hoàn kho 1 lần (37 lên 40), chỉ 1 dòng log `ORDER_CANCELLED`. | *Chưa chạy* | ⚪ To do |
+| **TC_INV_09** | `POST /api/orders` | Functional | Log khớp chi tiết đơn hàng | Token Customer 1; dùng đơn nhiều sản phẩm đã tạo (TC_ORD_02), chạy query đối soát theo từng đơn | DB: với mỗi sản phẩm của đơn, `SUM(ChangeQty)` = `-SUM(Quantity)` trong OrderItems. | *Chưa chạy* | ⚪ To do |
+| **TC_INV_10** | `PUT /api/products/{id}` | Functional | Điều chỉnh tồn kho thủ công qua PUT product | Token Admin; `PUT /api/products/6` với `{ "stock": 70 }` | `200 OK`, `stock` = 70. DB: tồn kho = 70, có 1 dòng log `MANUAL_ADJUST` (`ChangeQty` = +10). | *Chưa chạy* | ⚪ To do |
+
+## 4. Security (12 case)
+
+| TC ID | Endpoint | Type | Test Scenario | Input / Request | Expected Result | Actual Result | Status |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **TC_SEC_01** | `POST /api/orders` | Security | Tạo đơn không có token | Không có header `Authorization`; `{ "customerId": 1, "items": [{ "productId": 6, "quantity": 1 }] }` | `401 Unauthorized`. DB: không tạo đơn, tồn kho không đổi. | *Chưa chạy* | ⚪ To do |
+| **TC_SEC_02** | `POST /api/orders` | Security | Token hết hạn hoặc sai chữ ký | Header `Authorization: Bearer <token lỗi>` (token hết hạn hoặc bị sửa 1 ký tự); `{ "customerId": 1, "items": [{ "productId": 6, "quantity": 1 }] }` | `401 Unauthorized`, không tạo đơn. | *Chưa chạy* | ⚪ To do |
+| **TC_SEC_03** | `POST /api/products` | Security | SQL Injection trong body | Token Admin; `{ "sku": "SQLI-1", "name": "'; DROP TABLE Products; --", "price": 1000, "stock": 1 }` | `201 Created`, tên được lưu nguyên chuỗi (truy vấn tham số hóa), không lỗi 500. DB: bảng `Products` còn nguyên, không mất dữ liệu. | *Chưa chạy* | ⚪ To do |
+| **TC_SEC_04** | `GET /api/products` | Security | SQL Injection trong query string | `GET /api/products?keyword=' OR 1=1 --` | `200 OK`, `items` rỗng (không trả toàn bộ dữ liệu), không lỗi 500, không lộ lỗi SQL. | *Chưa chạy* | ⚪ To do |
+| **TC_SEC_05** | `POST /api/products` | Security | XSS trong tên sản phẩm | Token Admin; `{ "sku": "XSS-1", "name": "<script>alert(1)</script>", "price": 1000, "stock": 1 }` | `201 Created`, response là JSON (`Content-Type: application/json`), không thực thi script; tên được lưu nguyên văn. | *Chưa chạy* | ⚪ To do |
+| **TC_SEC_06** | `PUT /api/orders/{id}/cancel` | Security | Hủy đơn của khách khác (IDOR) | Token Customer 2; `PUT /api/orders/1/cancel` (đơn #1 thuộc khách 1) | `403 Forbidden`. DB: đơn #1 vẫn `CONFIRMED`, tồn kho SP1 và SP3 không đổi. | *Chưa chạy* | ⚪ To do |
+| **TC_SEC_07** | `POST /api/orders` | Security | Client tự gửi giá và tổng tiền (mass assignment) | Token Customer 1; `{ "customerId": 1, "totalAmount": 1, "items": [{ "productId": 6, "quantity": 1, "unitPrice": 1 }] }` | `201 Created`, server bỏ qua giá client gửi, `totalAmount` = `890000`. DB: `UnitPrice` = 890000. | *Chưa chạy* | ⚪ To do |
+| **TC_SEC_08** | `POST`, `PUT`, `DELETE /api/products` | Security | Khách thường gọi API quản trị sản phẩm | Token Customer; `POST /api/products` với `{ "sku": "HACK-1", "name": "SP trái quyền", "price": 1000, "stock": 1 }`, rồi `PUT` và `DELETE` một sản phẩm bất kỳ | `403 Forbidden` cho cả 3 method, bảng `Products` không thay đổi. | *Chưa chạy* | ⚪ To do |
+| **TC_SEC_09** | `POST /api/products` | Security | Lỗi server không lộ thông tin nhạy cảm | Token Admin; `{ "name": { "a": { "b": { "c": 1 } } } }` | `400 Bad Request` với thông báo lỗi chung, không có stack trace, tên bảng hay connection string. | *Chưa chạy* | ⚪ To do |
+| **TC_SEC_10** | `POST /api/products` | Security | `Content-Type` không được hỗ trợ | Token Admin; body JSON gửi với `Content-Type: text/plain` | `415 Unsupported Media Type`, không thêm bản ghi. | *Chưa chạy* | ⚪ To do |
+| **TC_SEC_11** | `DELETE /api/orders/{id}` | Security | HTTP method không được hỗ trợ | Token Admin; `DELETE /api/orders/1` | `405 Method Not Allowed`, đơn #1 không thay đổi. | *Chưa chạy* | ⚪ To do |
+| **TC_SEC_12** | `GET /api/products` | Security | Giới hạn tần suất gọi API (rate limiting) | Gửi 100 request trong 1 giây tới `GET /api/products` (mặc định giới hạn 50 request/giây mỗi IP) | `429 Too Many Requests` sau khi vượt ngưỡng. | *Chưa chạy* | ⚪ To do |
