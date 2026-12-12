@@ -1,4 +1,5 @@
-# Order & Inventory API
+# 
+ECommerce-API-Data-Testing
 
 API quản lý **sản phẩm, đơn hàng và tồn kho** (tự động trừ kho khi tạo đơn, hoàn kho khi hủy đơn), kèm **bộ 77 test case** và **Test Console** chạy trên trình duyệt. Dự án dùng làm hệ thống mục tiêu (system under test) cho portfolio QA/Tester.
 
